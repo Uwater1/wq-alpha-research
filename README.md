@@ -290,23 +290,36 @@ The gates decide what the capacity is spent on:
 ./.venv/bin/python scripts/staged_search.py --status            # per-structure budgets
 ./.venv/bin/python scripts/correlation.py status                # ACTIVE book + cached PnL
 ./.venv/bin/python scripts/submission_worker.py --dry-run       # submission order
-./.venv/bin/python scripts/submission_worker.py --require-correlation --max-submissions 1
+./.venv/bin/python scripts/submission_worker.py --max-submissions 1
 ```
+
+The local correlation gate is on by default in `submission_worker.py`; `--no-correlation-gate`
+is an explicit opt-out. A candidate at or above 0.70 is held without a POST, because BRAIN's
+limit is a hard 0.70 with no Sharpe exception: every candidate the old local shim admitted
+at 0.71-0.92 was accepted by the POST and then refused with `SELF_CORRELATION=FAIL`.
 
 Provably-broken candidates (typo'd field, unknown operator, wrong arity, impossible
 settings, malformed structure) and known deterministic type incompatibilities
 (`group_rank(x, x)`, `vec_avg(x)` on a MATRIX field, a bare VECTOR outside
 `vec_avg`/`vec_sum`) never reach BRAIN; parameter grids hold one slot until a
 representative variant shows the structure is worth expanding; and a candidate that passes the IS gate enters a submission
-queue that is drained independently, one leased row at a time. With `--require-correlation`
-the worker also compares aligned daily returns against the locally cached ACTIVE book and
-holds anything too redundant, while an uncertain POST is reconciled against BRAIN instead
-of being blindly retried.
+queue that is drained independently, one leased row at a time. The worker compares aligned
+daily returns against the locally cached ACTIVE book and holds anything too redundant
+(`--no-correlation-gate` opts out), while an uncertain POST is reconciled against BRAIN
+instead of being blindly retried.
+
+The health of a submission is read from `GET /alphas/{id}/check`, which is where BRAIN
+publishes `SELF_CORRELATION` and the other submission checks. The alpha record's own
+`SELF_CORRELATION` stays `PENDING` on any unsubmitted alpha, and `GET /alphas/{id}/submit`
+404s even for an ACTIVE alpha, so neither is a verdict. A definite `FAIL` is terminal (the
+alpha simply stays `UNSUBMITTED`); an unreadable check -- rate limit, 5xx, expired session --
+is a hold, never a pass and never a re-enqueue.
 
 Reconciliation is throttled and cached: a `CHECK_PENDING` row is queried at most once per
 `--reconcile-ttl` (default 300 s), every `submit_checks` fetch is persisted to
 `research.db.submission_checks`, and a conclusive cached snapshot settles the row without
-re-asking BRAIN. The standalone sweep shares the same guards:
+re-asking BRAIN. A refusal carried in the POST response body settles the row immediately,
+without polling. The standalone sweep shares the same guards:
 
 ```bash
 ./.venv/bin/python scripts/reconcile_check_pending.py --max-concurrent 1 --reconcile-ttl 300

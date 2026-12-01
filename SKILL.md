@@ -98,9 +98,9 @@ Correlation policy is strict:
 - missing, short, flat, incomplete, or stale data is a **hold**, not a low correlation;
 - default local limit is `abs(corr) < 0.70`.
 
-A candidate at/above 0.70 may use the configured Sharpe exception only when its Sharpe is at least **1.10x** the Sharpe of the specific ACTIVE alpha it correlates with most. The correlated alpha's Sharpe must be known; unknown means hold. Do not compare against a book average and do not round near the boundary.
+A candidate at/above 0.70 is a hold. BRAIN's own check is a **hard 0.70 limit with no Sharpe exception**: candidates admitted locally by the old Sharpe shim (0.71-0.92) were accepted by the POST and then refused with `SELF_CORRELATION=FAIL`, leaving the alpha UNSUBMITTED. The shim is therefore off by default; raising it cannot buy platform acceptance and only spends a submission. Do not compare against a book average and do not round near the boundary.
 
-BRAIN `SELF_CORRELATION` remains the final platform check.
+BRAIN `SELF_CORRELATION` remains the final platform check, and it is published at `GET /alphas/{id}/check` — not on the alpha record (whose `SELF_CORRELATION` stays `PENDING` for any unsubmitted alpha) and not at `GET /alphas/{id}/submit` (which answers 404 even for an ACTIVE alpha).
 
 For diversification, change the **return path**: data source, economic mechanism, event timing, or exposure. Different windows/transforms/weights inside one field family often remain the same bet.
 

@@ -1,0 +1,10 @@
+[submit] ACTIVE book v21: 30 alpha(s) (+0/-0), 0 PnL cache fill(s), 0 stale check(s)
+[submit] correlation for candidate 2396: ok max=0.729 (30 compared)
+[submit] holding candidate 2396: gates failed, held without a POST: self-correlation 0.73 >= 0.7
+[submit] correlation for candidate 2399: ok max=0.794 (30 compared)
+[submit] holding candidate 2399: gates failed, held without a POST: self-correlation 0.79 >= 0.7
+[submit] correlation for candidate 2397: ok max=0.77 (30 compared)
+[submit] holding candidate 2397: gates failed, held without a POST: self-correlation 0.77 >= 0.7
+[submit] correlation for candidate 2398: ok max=0.794 (30 compared)
+[submit] holding candidate 2398: gates failed, held without a POST: self-correlation 0.79 >= 0.7
+submitted=0 active=0 rejected=0 retried=0 held=4 queue_remaining=1

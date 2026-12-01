@@ -51,6 +51,9 @@ class PipelineClient:
     def submit_checks(self, alpha_id):
         return [{"name": "SELF_CORRELATION", "result": "PASS"}]
 
+    def alpha_state(self, alpha_id):
+        return {"status": "ACTIVE", "dateSubmitted": "2026-01-01T00:00:00+00:00"}
+
     def alpha_status(self, alpha_id):
         return "ACTIVE"
 

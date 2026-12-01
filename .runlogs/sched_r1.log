@@ -1,0 +1,329 @@
+[scheduler] successive halving: promoted 136, deferred 30 variant(s) of unproven structures
+[scheduler] staged search: 2061 structure(s), deferred 107, promoted 0, stopped 995 (queue=900)
+[scheduler] slot 1/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 41wauBgae59catR11v4olHWW
+[scheduler] slot 2/3: 'subtract(bucket(rank(subtract(zscore(fscore_bfl_momentum),zs' -> 1R1bzB9e34PLbbbf3WC6sZi
+[scheduler] slot 3/3: 'quantile(subtract(zscore(fscore_bfl_momentum),zscore(fscore_' -> vERHNfbl5bbbDAeldC0M3T
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] simulation failed after 4s: Incompatible unit for input of "subtract" at index 0, expected "Unit[]", found "Unit[Group:1]". <linkToCommonErrorMessag
+[scheduler] slot 3/3: 'signed_power(subtract(zscore(fscore_bfl_momentum),zscore(fsc' -> 1yXEihbqW4Gn8AdZr7Ra5tC
+[scheduler] 'quantile(subtract(zscore(fscore_bfl_mome' 10%
+[scheduler] 'signed_power(subtract(zscore(fscore_bfl_' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'quantile(subtract(zscore(fscore_bfl_mome' 35%
+[scheduler] 'signed_power(subtract(zscore(fscore_bfl_' 35%
+[scheduler] done in 94s: REJECTED sharpe=1.1 fitness=0.51 turnover=0.0599
+[scheduler] slot 3/3: 'add(2*group_rank(-1*ts_mean(ts_regression(returns,group_mean' -> qy29o3Wk4ZfbFLtOuacaxj
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 10%
+[scheduler] done in 101s: REJECTED sharpe=1.38 fitness=0.51 turnover=0.1033
+[scheduler] slot 3/3: 'add(3*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 230Wxx8xi4F591OrsWkMyav
+[scheduler] done in 99s: REJECTED sharpe=1.26 fitness=0.55 turnover=0.1034
+[scheduler] slot 3/3: 'add(2*group_rank(-1*ts_mean(ts_regression(returns,group_mean' -> 4C8ys4dOA4izcAN13N6tb5we
+[scheduler] 'add(3*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 10%
+[scheduler] 'add(3*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 35%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 35%
+[scheduler] done in 104s: REJECTED sharpe=1.22 fitness=0.95 turnover=0.0815
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 3KWrYe6fW4Q5aiGCIjtw8EL
+[scheduler] done in 100s: REJECTED sharpe=1.6 fitness=0.93 turnover=0.0679
+[scheduler] slot 3/3: 'add(2*group_rank(-1*ts_mean(ts_regression(returns,group_mean' -> 42iQVig0F4GE9Ah8Qn6Y2Ch
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 10%
+[scheduler] done in 115s: IS_PASS sharpe=1.38 fitness=1.16 turnover=0.0846
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 15u7Dubu4FU8UaZZknVppt
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 35%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] done in 95s: REJECTED sharpe=1.85 fitness=1.2 turnover=0.086
+[scheduler] slot 3/3: 'add(2*group_rank(-1*ts_mean(ts_regression(returns,group_mean' -> 1UmV9aYW4s593AjcMxdjwp
+[scheduler] done in 96s: IS_PASS sharpe=1.34 fitness=1.13 turnover=0.0702
+[scheduler] slot 3/3: 'add(2*group_rank(-1*ts_mean(ts_regression(returns,group_mean' -> 1wOOJd5Sz5849yXVHLl0sZb
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 10%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 10%
+[scheduler] done in 96s: REJECTED sharpe=1.61 fitness=1.0 turnover=0.0639
+[scheduler] slot 3/3: 'add(2*group_rank(-1*ts_mean(ts_regression(returns,group_mean' -> JG1Iq6Qs59B98P14IvmoZJL
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 10%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 35%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 35%
+[scheduler] 'add(2*group_rank(-1*ts_mean(ts_regressio' 35%
+[scheduler] done in 84s: IS_PASS sharpe=1.31 fitness=1.07 turnover=0.0708
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> bkidycAu4Ffag81c2tfTKMf
+[scheduler] done in 106s: IS_PASS sharpe=1.25 fitness=1.0 turnover=0.071
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 1A3jhYg3s4T3aID12krp4zJT
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 15%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] done in 109s: REJECTED sharpe=1.22 fitness=0.97 turnover=0.0691
+[scheduler] slot 3/3: 'rank(mean_event_novelty_score)' -> kk7cg1UW51Xa0QpYerbCGp
+[scheduler] 'rank(mean_event_novelty_score)' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'rank(mean_event_novelty_score)' 35%
+[scheduler] done in 94s: IS_PASS sharpe=1.75 fitness=1.11 turnover=0.0901
+[scheduler] slot 3/3: 'add(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> 4mev6SdT64OqauT15ZsSafAs
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] done in 117s: IS_PASS sharpe=1.72 fitness=1.08 turnover=0.0746
+[scheduler] slot 3/3: 'add(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> 3dUw85cHI4sdbv21cVUfnEWa
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] done in 136s: REJECTED sharpe=-0.19 fitness=-0.02 turnover=0.9274
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 3Hl8TabLd4Nrbvs1b81nSMVW
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 80%
+[scheduler] done in 104s: IS_PASS sharpe=2.51 fitness=2.0 turnover=0.0881
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 3A8MYQd1n5dB9ldUfmvPpBR
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 80%
+[scheduler] done in 84s: IS_PASS sharpe=1.74 fitness=1.1 turnover=0.0811
+[scheduler] slot 3/3: 'add(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> 1WtLEy1uD4s59RhC1WJQOnk
+[scheduler] done in 116s: IS_PASS sharpe=2.47 fitness=1.95 turnover=0.0884
+[scheduler] slot 3/3: 'add(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> 288hpL6nw50NbgXzw61pvXh
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 80%
+[scheduler] done in 85s: IS_PASS sharpe=1.69 fitness=1.05 turnover=0.0658
+[scheduler] slot 3/3: 'add(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> 382AoP8MH4xSa3E9fH4PfKb
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] done in 89s: IS_PASS sharpe=2.44 fitness=1.91 turnover=0.0882
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 2QXnq18pA4PIbll1fRAVpgUh
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] done in 76s: IS_PASS sharpe=2.49 fitness=1.98 turnover=0.095
+[scheduler] slot 3/3: 'add(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> uaqcs3UG4pCc6uDOhttVMG
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] done in 166s: IS_PASS sharpe=2.38 fitness=1.86 turnover=0.0782
+[scheduler] slot 3/3: 'divide(dividend,anl4_af_div_value)' -> 2MokCf8HC4rq8RohyJKV8oj
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] 'divide(dividend,anl4_af_div_value)' 15%
+[scheduler] 'divide(dividend,anl4_af_div_value)' 35%
+[scheduler] done in 84s: IS_PASS sharpe=2.44 fitness=1.93 turnover=0.0916
+[scheduler] slot 3/3: 'divide(subtract(vec_avg(average_true_range_14day_filter),anl' -> 4i20jJcak4HObFc7Oul0t2n
+[scheduler] 'divide(subtract(vec_avg(average_true_ran' 10%
+[scheduler] done in 81s: REJECTED sharpe=-0.18 fitness=-0.03 turnover=0.248
+[scheduler] slot 3/3: 'multiply(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_po' -> wCo4J7qT4BNatV1b5ThuubP
+[scheduler] 'multiply(add(2*group_rank(ts_mean(vec_av' 10%
+[scheduler] 'divide(subtract(vec_avg(average_true_ran' 35%
+[scheduler] 'multiply(add(2*group_rank(ts_mean(vec_av' 35%
+[scheduler] done in 89s: REJECTED sharpe=-0.09 fitness=-0.01 turnover=0.7794
+[scheduler] slot 3/3: 'ts_mean(ts_delta(est_ptp,60),5)' -> 2oRZ3J6yU51YaCb8R85btdI
+[scheduler] done in 221s: REJECTED sharpe=2.21 fitness=1.53 turnover=0.0783
+[scheduler] slot 3/3: 'rank(ts_delta(mean_event_novelty_score,60))' -> 1lYHHR3n753wcCCAVJH1FwL
+[scheduler] 'ts_mean(ts_delta(est_ptp,60),5)' 10%
+[scheduler] 'rank(ts_delta(mean_event_novelty_score,6' 10%
+[scheduler] done in 91s: REJECTED sharpe=0.75 fitness=0.47 turnover=0.0789
+[scheduler] slot 3/3: 'ts_delta(ts_delta(capital_lease_liability_balance,22),11)' -> 1H4yHRazh4PB8zrnTGgpoDc
+[scheduler] 'ts_mean(ts_delta(est_ptp,60),5)' 35%
+[scheduler] 'ts_delta(ts_delta(capital_lease_liabilit' 10%
+[scheduler] 'rank(ts_delta(mean_event_novelty_score,6' 35%
+[scheduler] 'ts_delta(ts_delta(capital_lease_liabilit' 35%
+[scheduler] done in 84s: REJECTED sharpe=0.31 fitness=0.16 turnover=0.0527
+[scheduler] slot 3/3: 'divide(subtract(mean_editorial_commentary_sentiment,vec_avg(' -> 2ajtSyfad54rc5UXnCiEuxq
+[scheduler] 'divide(subtract(mean_editorial_commentar' 10%
+[scheduler] done in 100s: REJECTED sharpe=-0.62 fitness=-0.08 turnover=1.1889
+[scheduler] done in 81s: REJECTED sharpe=0.38 fitness=0.19 turnover=0.1969
+[scheduler] slot 2/3: 'zscore(business_acquisition_total_payment)' -> 3TwzeU6Ht4W9cIPHH3MZcF0
+[scheduler] slot 3/3: 'reverse(zscore(capital_lease_minimum_payment_year_three))' -> 3G08cGbOw4yWc8UoHWf94V2
+[scheduler] 'divide(subtract(mean_editorial_commentar' 35%
+[scheduler] 'zscore(business_acquisition_total_paymen' 10%
+[scheduler] 'reverse(zscore(capital_lease_minimum_pay' 10%
+[scheduler] 'zscore(business_acquisition_total_paymen' 35%
+[scheduler] 'reverse(zscore(capital_lease_minimum_pay' 35%
+[scheduler] 'divide(subtract(mean_editorial_commentar' 80%
+[scheduler] done in 80s: REJECTED sharpe=-0.3 fitness=-0.04 turnover=1.4725
+[scheduler] slot 3/3: 'ts_delta(ts_delta(forward_price_60,20),10)' -> 1pmb8t8yN4A6a3DSDT2I8eD
+[scheduler] 'ts_delta(ts_delta(forward_price_60,20),1' 10%
+[scheduler] 'ts_delta(ts_delta(forward_price_60,20),1' 35%
+[scheduler] done in 109s: REJECTED sharpe=0.12 fitness=0.03 turnover=0.0075
+[scheduler] slot 3/3: 'add(0.5*group_rank(ts_rank(est_ptp/close,126),industry),add(' -> Ob2sc9te4pI8I89aF60GC7
+[scheduler] done in 112s: REJECTED sharpe=0.15 fitness=0.05 turnover=0.0053
+[scheduler] slot 3/3: 'add(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> 1W3TIXgNE5ep8CQF0tYqaRY
+[scheduler] 'add(0.5*group_rank(ts_rank(est_ptp/close' 10%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] done in 94s: REJECTED sharpe=-0.75 fitness=-0.35 turnover=0.2658
+[scheduler] slot 3/3: 'add(add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> aW48242Y4Doc3ZkM99t4cz
+[scheduler] 'add(0.5*group_rank(ts_rank(est_ptp/close' 35%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] 'add(add(2*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] done in 85s: REJECTED sharpe=2.32 fitness=1.79 turnover=0.086
+[scheduler] slot 3/3: 'add(add(3*group_rank(ts_mean(vec_avg(pct_change_120m_post_ne' -> 3f6WRo8UU5dHbEwng5hGf8s
+[scheduler] done in 137s: REJECTED sharpe=2.27 fitness=1.67 turnover=0.087
+[scheduler] slot 3/3: 'ts_mean(fscore_bfl_surface_accel,22)' -> 4nOk7dd004ppaQOHIs25sSP
+[scheduler] 'add(add(3*group_rank(ts_mean(vec_avg(pct' 10%
+[scheduler] 'ts_mean(fscore_bfl_surface_accel,22)' 10%
+[scheduler] 'ts_mean(fscore_bfl_surface_accel,22)' 35%
+[scheduler] done in 157s: IS_PASS sharpe=2.37 fitness=1.97 turnover=0.0975
+[scheduler] slot 3/3: 'ts_delta(ts_delta(employee,20),10)' -> 1RStS2jl4xeaDh4Ll38EXU
+[scheduler] 'ts_delta(ts_delta(employee,20),10)' 10%
+[scheduler] 'add(add(3*group_rank(ts_mean(vec_avg(pct' 35%
+[scheduler] 'ts_delta(ts_delta(employee,20),10)' 35%
+[scheduler] done in 79s: REJECTED sharpe=-0.1 fitness=-0.01 turnover=0.0499
+[scheduler] slot 3/3: 'add(2*group_rank(implied_volatility_call_60/historical_volat' -> 3gwfJmd2m4oFc9eWE95X5JX
+[scheduler] 'add(2*group_rank(implied_volatility_call' 10%
+[scheduler] done in 110s: REJECTED sharpe=2.34 fitness=1.7 turnover=0.0827
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 2hzeZn5Nj5isbVF14b8g7JX0
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] done in 104s: REJECTED sharpe=0.1 fitness=0.02 turnover=0.3119
+[scheduler] slot 3/3: 'subtract(ts_rank(implied_volatility_mean_skew_720,126),ts_ra' -> 2KQo4VeLu4tuc9i8C8Zpl0k
+[scheduler] 'subtract(ts_rank(implied_volatility_mean' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(2*group_rank(implied_volatility_call' 35%
+[scheduler] 'subtract(ts_rank(implied_volatility_mean' 35%
+[scheduler] done in 104s: IS_PASS sharpe=1.78 fitness=1.3 turnover=0.1009
+[scheduler] slot 3/3: 'subtract(ts_rank(implied_volatility_put_10,60),ts_rank(optio' -> oFT101Qf4lPbyqwXkf5bJk
+[scheduler] done in 84s: IS_PASS sharpe=1.83 fitness=1.34 turnover=0.1004
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 1nviSg6Aa4BL8YGgiXpQF9E
+[scheduler] 'subtract(ts_rank(implied_volatility_put_' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] done in 91s: REJECTED sharpe=-0.09 fitness=-0.02 turnover=0.2708
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> RJFW43vv4r39SK1pso9wBr
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] 'subtract(ts_rank(implied_volatility_put_' 35%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] done in 97s: REJECTED sharpe=0.73 fitness=0.37 turnover=0.2373
+[scheduler] slot 3/3: 'reverse(zscore(ts_delta(est_ptp,20)))' -> 1VUIjAa034rl94NiNqShi6X
+[scheduler] done in 94s: IS_PASS sharpe=1.78 fitness=1.3 turnover=0.1009
+[scheduler] slot 3/3: 'zscore(mean_event_novelty_score)' -> 2ZuUQjbRK4Cr9aUp6w3a6Nc
+[scheduler] 'reverse(zscore(ts_delta(est_ptp,20)))' 10%
+[scheduler] 'zscore(mean_event_novelty_score)' 10%
+[scheduler] done in 84s: REJECTED sharpe=1.63 fitness=1.2 turnover=0.0855
+[scheduler] slot 3/3: 'ts_rank(winsorize(capital_lease_liability_balance,std=4),126' -> 1quzHA8yv4tGblqbW3dK24P
+[scheduler] 'ts_rank(winsorize(capital_lease_liabilit' 10%
+[scheduler] 'reverse(zscore(ts_delta(est_ptp,20)))' 35%
+[scheduler] 'zscore(mean_event_novelty_score)' 35%
+[scheduler] 'ts_rank(winsorize(capital_lease_liabilit' 35%
+[scheduler] done in 94s: REJECTED sharpe=-0.49 fitness=-0.29 turnover=0.1342
+[scheduler] slot 3/3: 'reverse(zscore(ts_delta(mean_merger_acquisition_sentiment,22' -> 1gvWYO1xB4Jnc1MiWjaa7xD
+[scheduler] done in 94s: REJECTED sharpe=-0.15 fitness=-0.01 turnover=0.9208
+[scheduler] slot 3/3: 'subtract(zscore(mean_entity_relevance_score),zscore(anl4_af_' -> imNClgW4js9qql502kFCQ
+[scheduler] 'reverse(zscore(ts_delta(mean_merger_acqu' 10%
+[scheduler] 'subtract(zscore(mean_entity_relevance_sc' 10%
+[scheduler] done in 85s: REJECTED sharpe=-0.14 fitness=-0.03 turnover=0.0454
+[scheduler] slot 3/3: 'divide(ts_delta(debt_lt,22),ts_std_dev(debt_lt,44))' -> 1QOAjm4DB56da9f4XPy5Tdh
+[scheduler] 'divide(ts_delta(debt_lt,22),ts_std_dev(d' 10%
+[scheduler] 'reverse(zscore(ts_delta(mean_merger_acqu' 35%
+[scheduler] 'subtract(zscore(mean_entity_relevance_sc' 35%
+[scheduler] 'divide(ts_delta(debt_lt,22),ts_std_dev(d' 35%
+[scheduler] done in 95s: REJECTED sharpe=0.3 fitness=0.04 turnover=0.8757
+[scheduler] slot 3/3: 'ts_delta(mean_entity_relevance_score,20)' -> 2sIeyPdPu4TmcnmDhyWtt41
+[scheduler] done in 95s: REJECTED sharpe=0.03 fitness=0.0 turnover=0.5933
+[scheduler] slot 3/3: 'group_rank(ts_rank(divide(operating_income,accumulated_amort' -> 2bpsBX75u4l5bwo13bwXrsiZ
+[scheduler] 'ts_delta(mean_entity_relevance_score,20)' 10%
+[scheduler] 'group_rank(ts_rank(divide(operating_inco' 10%
+[scheduler] done in 95s: REJECTED sharpe=-0.64 fitness=-0.19 turnover=0.2622
+[scheduler] slot 3/3: 'add(group_zscore(adjfactor,subindustry),group_zscore(vec_avg' -> 13vywWbar4tLcDqdxoVhT2
+[scheduler] 'add(group_zscore(adjfactor,subindustry),' 10%
+[scheduler] 'ts_delta(mean_entity_relevance_score,20)' 35%
+[scheduler] 'group_rank(ts_rank(divide(operating_inco' 35%
+[scheduler] 'add(group_zscore(adjfactor,subindustry),' 35%
+[scheduler] done in 84s: REJECTED sharpe=-0.03 fitness=-0.0 turnover=0.9217
+[scheduler] slot 3/3: 'add(group_zscore(anl4_af_cfps_value,industry),group_zscore(m' -> 1bhZpg7uH5aWc651fZODgcvl
+[scheduler] done in 85s: REJECTED sharpe=1.09 fitness=0.72 turnover=0.0357
+[scheduler] slot 3/3: 'add(group_zscore(anl4_af_div_value,sector),group_zscore(beta' -> 1tGYhBgLd4jf8yB1bI8xVX3q
+[scheduler] 'add(group_zscore(anl4_af_cfps_value,indu' 10%
+[scheduler] 'add(group_zscore(anl4_af_div_value,secto' 10%
+[scheduler] done in 101s: REJECTED sharpe=0.7 fitness=0.14 turnover=1.8853
+[scheduler] slot 3/3: 'add(ts_rank(anl4_af_div_value,20),ts_rank(mean_entity_releva' -> 2laXC37P353KbeK15RAZ1PX
+[scheduler] 'add(ts_rank(anl4_af_div_value,20),ts_ran' 10%
+[scheduler] 'add(group_zscore(anl4_af_div_value,secto' 35%
+[scheduler] 'add(group_zscore(anl4_af_cfps_value,indu' 35%
+[scheduler] 'add(ts_rank(anl4_af_div_value,20),ts_ran' 35%
+[scheduler] done in 94s: REJECTED sharpe=0.08 fitness=0.01 turnover=0.3684
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 20lon85r84zmaFJSeF5XjKw
+[scheduler] done in 96s: REJECTED sharpe=0.07 fitness=0.02 turnover=0.1538
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 2WIWDO5HA55zbF8LUf4EyRa
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] done in 85s: REJECTED sharpe=0.29 fitness=0.03 turnover=0.6858
+[scheduler] slot 3/3: 'add(2*group_rank(ts_rank(vec_avg(pct_change_120m_post_news),' -> 1FeuNEcWl4CZ8PwtCOKbVHo
+[scheduler] 'add(2*group_rank(ts_rank(vec_avg(pct_cha' 10%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(2*group_rank(ts_rank(vec_avg(pct_cha' 35%
+[scheduler] done in 84s: REJECTED sharpe=1.58 fitness=0.98 turnover=0.0754
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> f2Zp34gi57zc6XfSDNdGOh
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] done in 94s: REJECTED sharpe=1.95 fitness=1.31 turnover=0.088
+[scheduler] slot 3/3: 'add(2*group_rank(ts_mean(vec_avg(pct_change_120m_post_news) ' -> 1Nl7FGe2V4iubgzGmoTlDyf
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 10%
+[scheduler] 'add(2*group_rank(ts_rank(vec_avg(pct_cha' 80%
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] done in 112s: REJECTED sharpe=1.11 fitness=0.47 turnover=0.2269
+[scheduler] slot 3/3: 'add(2*group_rank(implied_volatility_call_60/historical_volat' -> 2qiSecgH24RU9z4mjnRFQY9
+[scheduler] 'add(2*group_rank(ts_mean(vec_avg(pct_cha' 35%
+[scheduler] 'add(2*group_rank(implied_volatility_call' 10%
+[scheduler] 'add(2*group_rank(implied_volatility_call' 35%
+[scheduler] done in 95s: REJECTED sharpe=1.51 fitness=0.88 turnover=0.0859
+[scheduler] slot 3/3: 'ts_mean(ts_delta(low,22),22)' -> 40H3ui5DK5cwaln1f8yUayQV
+[scheduler] done in 91s: REJECTED sharpe=1.53 fitness=0.97 turnover=0.0742
+[scheduler] slot 3/3: 'subtract(zscore(vec_avg(anl4_basicconqfv110_high)),zscore(ve' -> 4FsKzx8FF4G7b1w5Q3IzKuD
+[scheduler] 'ts_mean(ts_delta(low,22),22)' 10%
+[scheduler] 'subtract(zscore(vec_avg(anl4_basicconqfv' 10%
+[scheduler] done in 80s: IS_PASS sharpe=1.78 fitness=1.18 turnover=0.0808
+[scheduler] slot 3/3: 'subtract(ts_rank(vec_avg(anl4_basicconqfv110_high),126),ts_r' -> 1RAG0GbhQ4R4btb9lgSWSLS
+[scheduler] 'subtract(ts_rank(vec_avg(anl4_basicconqf' 10%
+[scheduler] 'subtract(zscore(vec_avg(anl4_basicconqfv' 35%
+[scheduler] 'ts_mean(ts_delta(low,22),22)' 35%
+[scheduler] 'subtract(ts_rank(vec_avg(anl4_basicconqf' 35%
+[scheduler] done in 93s: REJECTED sharpe=-0.06 fitness=-0.0 turnover=1.5402
+[scheduler] slot 3/3: 'ts_rank(vec_avg(anl4_basicconqfv110_low),22)' -> 1zUUc7aYx56X9mN1czrDRxra
+[scheduler] 'ts_rank(vec_avg(anl4_basicconqfv110_low)' 10%
+[scheduler] done in 104s: REJECTED sharpe=-0.35 fitness=-0.18 turnover=0.0778
+[scheduler] slot 3/3: 'subtract(ts_rank(vec_avg(anl4_basicconqfv110_low),22),ts_ran' -> 1tlstu6I84RIbdaG2b72Lv6
+[scheduler] 'subtract(ts_rank(vec_avg(anl4_basicconqf' 10%
+[scheduler] done in 109s: REJECTED sharpe=-0.53 fitness=-0.07 turnover=1.6115
+[scheduler] slot 3/3: 'ts_rank(vec_avg(anl4_basicconltv110_pu),126)' -> 2vugaDcgG59fb2WUpA5iCXs
+[scheduler] 'ts_rank(vec_avg(anl4_basicconltv110_pu),' 10%
+[scheduler] 'ts_rank(vec_avg(anl4_basicconqfv110_low)' 35%
+[scheduler] 'subtract(ts_rank(vec_avg(anl4_basicconqf' 35%
+[scheduler] 'ts_rank(vec_avg(anl4_basicconltv110_pu),' 35%
+[scheduler] done in 102s: REJECTED sharpe=0.29 fitness=0.03 turnover=1.6196
+[scheduler] slot 3/3: 'rank(ts_delta(vec_avg(anl4_ady_numest),20))' -> VTYY6aY24FS91MdT8X4t0s
+[scheduler] 'rank(ts_delta(vec_avg(anl4_ady_numest),2' 15%
+[scheduler] 'rank(ts_delta(vec_avg(anl4_ady_numest),2' 35%
+[scheduler] 'ts_rank(vec_avg(anl4_basicconqfv110_low)' 80%
+[scheduler] simulation failed after 134s: There was an error while running the simulation. Please try again or contact BRAIN support if this problem persists.
+[scheduler] slot 3/3: 'rank(ts_delta(vec_avg(anl4_basicconqfv110_down),22))' -> 3bLcIN96o54OctfAln1Krld
+[scheduler] 'rank(ts_delta(vec_avg(anl4_basicconqfv11' 10%
+[scheduler] 'rank(ts_delta(vec_avg(anl4_basicconqfv11' 35%
+[scheduler] done in 145s: REJECTED sharpe=-0.7 fitness=-0.12 turnover=1.5493
+[scheduler] slot 3/3: 'zscore(vec_avg(anl4_basicconqfv110_low))' -> 1jtSBL2nD4ou8BZZbHPqPCT
+[scheduler] 'zscore(vec_avg(anl4_basicconqfv110_low))' 15%
+[scheduler] 'zscore(vec_avg(anl4_basicconqfv110_low))' 35%
+[scheduler] done in 90s: REJECTED sharpe=0.36 fitness=0.05 turnover=1.7961
+[scheduler] slot 3/3: 'add(2*group_rank(implied_volatility_call_60/parkinson_volati' -> 3Jbxxs4y14udcqWEgZADoyT
+[scheduler] 'add(2*group_rank(implied_volatility_call' 10%
+[scheduler] 'add(2*group_rank(implied_volatility_call' 35%
+[scheduler] done in 140s: REJECTED sharpe=-0.55 fitness=-0.07 turnover=1.6997
+[scheduler] slot 3/3: 'add(2*group_rank(implied_volatility_put_60/historical_volati' -> wmcCK7GH4VN96WkQgkZfVs
+[scheduler] 'add(2*group_rank(implied_volatility_put_' 10%
+[scheduler] done in 83s: REJECTED sharpe=-0.05 fitness=-0.0 turnover=1.3249
+[scheduler] slot 3/3: 'add(2*group_rank(implied_volatility_call_90/historical_volat' -> 3VaEOH3CR5e0aUWorrYqdDs
+[scheduler] 'add(2*group_rank(implied_volatility_call' 10%
+[scheduler] done in 80s: IS_PASS sharpe=1.9 fitness=1.32 turnover=0.0837
+[scheduler] slot 3/3: 'add(2*group_rank(implied_volatility_call_60/historical_volat' -> OPpoo18A4ES9SFUmk7zDPa
+[scheduler] 'add(2*group_rank(implied_volatility_put_' 35%
+[scheduler] 'add(2*group_rank(implied_volatility_call' 10%
+[scheduler] 'add(2*group_rank(implied_volatility_call' 35%
+[scheduler] 'add(2*group_rank(implied_volatility_call' 35%
+[scheduler] 'add(2*group_rank(implied_volatility_put_' 80%
+[scheduler] done in 113s: REJECTED sharpe=1.38 fitness=0.8 turnover=0.0807
+[scheduler] slot 3/3: 'add(2*group_rank(implied_volatility_call_60/historical_volat' -> 3NaDMU4O94DubCN19qS5sfVz
+[scheduler] 'add(2*group_rank(implied_volatility_call' 10%
+[scheduler] done in 90s: REJECTED sharpe=1.66 fitness=1.09 turnover=0.0789
+[scheduler] slot 3/3: 'add(2*group_rank(implied_volatility_call_60/historical_volat' -> 2pGrc3lc4YOb6HAfoUsPui
+[scheduler] 'add(2*group_rank(implied_volatility_call' 80%
+[scheduler] 'add(2*group_rank(implied_volatility_call' 10%
+[scheduler] done in 137s: IS_PASS sharpe=1.73 fitness=1.14 turnover=0.0786
+[scheduler] slot 3/3: 'zscore(vec_avg(anl4_basicconqfv110_high))' -> 1xxwqwbr34jG8NK18aBGOa6F
+[scheduler] 'add(2*group_rank(implied_volatility_call' 35%
+[scheduler] 'zscore(vec_avg(anl4_basicconqfv110_high)' 10%
+[scheduler] 'zscore(vec_avg(anl4_basicconqfv110_high)' 35%
+slots=3 submitted=81 completed=76 failed=2 rate_limited=0 queued_remaining=862 runtime=2700.2s

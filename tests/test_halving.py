@@ -248,6 +248,11 @@ class FakeSubmitBrain:
             checks[0]["value"] = self.max_correlation
         return checks
 
+    def alpha_state(self, alpha_id):
+        self.status_reads += 1
+        submitted = None if self.status in ("", "UNSUBMITTED") else "2026-01-01T00:00:00+00:00"
+        return {"status": self.status, "dateSubmitted": submitted}
+
     def alpha_status(self, alpha_id):
         self.status_reads += 1
         return self.status
@@ -335,7 +340,9 @@ def test_a_held_candidate_does_not_block_the_next_one(db):
 
     # The held candidate was claimed first, failed its gate, and the run moved on.
     assert client.submitted_alpha_ids == [good["brain_alpha_id"]]
-    assert set(db.counts("submissions")) == {"RETRY", "ACTIVE"}
+    # The Sharpe floor is a measured verdict, so the held row retires at once instead of
+    # burning five retries on a number that cannot change by itself.
+    assert set(db.counts("submissions")) == {"EXHAUSTED", "ACTIVE"}
 
 
 def test_already_submitted_alpha_is_still_verified(db):

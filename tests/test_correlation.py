@@ -95,6 +95,10 @@ class FakeCorrelationBrain:
     def submit_checks(self, alpha_id):
         return list(self.checks)
 
+    def alpha_state(self, alpha_id):
+        submitted = None if self.status in ("", "UNSUBMITTED") else "2026-01-01T00:00:00+00:00"
+        return {"status": self.status, "dateSubmitted": submitted}
+
     def alpha_status(self, alpha_id):
         return self.status
 
@@ -355,14 +359,18 @@ def test_gate_allows_a_correlated_alpha_only_with_a_materially_better_sharpe(db)
     high = {"brain_alpha_id": "A1", "self_corr": 0.84, "corr_status": "ok", "active_set_version": 3,
             "max_corr_alpha_id": "OLD", "fitness": 1.6, "turnover": 0.09}
 
+    # The shim is opt-in: BRAIN has no Sharpe exception, so it is never applied by default.
+    assert not rdb.submission_gate({**high, "sharpe": 2.05}, require_correlation=True,
+                                   active_set_version=3, active_sharpes=book)[0]
+
     better = {**high, "sharpe": 2.05}
     assert rdb.submission_gate(better, require_correlation=True, active_set_version=3,
-                               active_sharpes=book)[0] is True
+                               active_sharpes=book, correlation_exception_ratio=1.1)[0] is True
 
     # 1.9 is an improvement, but not the documented 10%: still held, with the reason readable.
     marginal = {**high, "sharpe": 1.9}
     allowed, reasons = rdb.submission_gate(marginal, require_correlation=True, active_set_version=3,
-                                           active_sharpes=book)
+                                           active_sharpes=book, correlation_exception_ratio=1.1)
     assert not allowed and any("below" in reason for reason in reasons)
 
     # Disabling the exception restores the hard wall.
@@ -376,7 +384,8 @@ def test_gate_never_assumes_the_exception_without_the_correlated_sharpe(db):
                   "sharpe": 3.0, "fitness": 1.6, "turnover": 0.09}
 
     allowed, reasons = rdb.submission_gate(correlated, require_correlation=True, active_set_version=3,
-                                           active_sharpes={"OLD": 1.8})
+                                           active_sharpes={"OLD": 1.8},
+                                           correlation_exception_ratio=1.1)
     assert not allowed and any("unknown" in reason for reason in reasons)
 
     # No book metrics at all is the old behaviour, unchanged.
@@ -451,7 +460,11 @@ def test_worker_holds_a_redundant_candidate_without_posting(db):
     _worker(db, client, max_submissions=1).run()
 
     assert client.posts == []
-    assert db.counts("submissions") == {"RETRY": 1}
+    # A measured correlation cannot improve by retrying, so the row retires immediately
+    # instead of spending five attempts on the same verdict.
+    assert db.counts("submissions") == {"EXHAUSTED": 1}
+    row = db.query("SELECT * FROM submissions ORDER BY id DESC LIMIT 1")[0]
+    assert "held without a POST" in row["message"]
     assert db.get_candidate(candidate["id"])["corr_status"] == corr.STATUS_OK
     assert db.get_candidate(candidate["id"])["self_corr"] == pytest.approx(1.0)
 
@@ -465,7 +478,8 @@ def test_worker_submits_through_the_sharpe_exception(db):
     client.pnl[candidate["brain_alpha_id"]] = _series(_wave())  # shape-identical to OLD
     assert candidate["sharpe"] >= 1.1 * 1.0
 
-    _worker(db, client, max_submissions=1).run()
+    # The shim is opt-in now: BRAIN has no such exception, so it is only used deliberately.
+    _worker(db, client, max_submissions=1, correlation_exception_ratio=1.1).run()
 
     assert client.posts == [candidate["brain_alpha_id"]]
     assert db.counts("submissions") == {"ACTIVE": 1}

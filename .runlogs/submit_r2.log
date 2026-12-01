@@ -1,0 +1,9 @@
+[submit] recovered 1 expired submission lease(s)
+[submit] ACTIVE book v21: 30 alpha(s) (+0/-0), 0 PnL cache fill(s), 0 stale check(s)
+[submit] correlation for candidate 2365: ok max=0.949 (30 compared)
+[submit] holding candidate 2365: gates failed, held without a POST: self-correlation 0.95 >= 0.7
+[submit] correlation for candidate 2367: ok max=0.946 (30 compared)
+[submit] holding candidate 2367: gates failed, held without a POST: self-correlation 0.95 >= 0.7
+[submit] correlation for candidate 1181: ok max=0.847 (30 compared)
+[submit] holding candidate 1181: gates failed, held without a POST: self-correlation 0.85 >= 0.7
+submitted=0 active=0 rejected=0 retried=0 held=3 queue_remaining=1

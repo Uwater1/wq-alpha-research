@@ -3084,8 +3084,11 @@ class ResearchDB:
             self.log_event("submission", submission_id, "post_attempted", to_status="SUBMITTING", conn=conn)
 
     def _mark_submission_posted(self, conn: sqlite3.Connection, submission_id: int, timestamp: str) -> None:
+        # Always the *latest* POST: the reconcile POST-grace window is measured from the
+        # last request that may have reached BRAIN. Keeping the first attempt's timestamp
+        # would let a retry's reconcile trust an expired grace and re-enqueue immediately.
         conn.execute(
-            "UPDATE submissions SET post_attempted_at=COALESCE(post_attempted_at, ?), updated_at=? WHERE id=?",
+            "UPDATE submissions SET post_attempted_at=?, updated_at=? WHERE id=?",
             (timestamp, timestamp, submission_id),
         )
 
@@ -4614,9 +4617,12 @@ class ResearchDB:
         return report
 
 
-#: SKILL.md 7.2: a correlated alpha may still be submitted when its Sharpe is at least
-#: this much better than the alpha it correlates with. A ratio of 0 disables the exception.
-CORRELATION_EXCEPTION_RATIO = 1.1
+#: Local Sharpe shim for a correlated candidate. Off by default: BRAIN's SELF_CORRELATION
+#: check is a hard 0.70 limit with no Sharpe exception, so every candidate this admitted
+#: (0.71-0.92 locally) came back ``SELF_CORRELATION=FAIL`` from the platform and stayed
+#: UNSUBMITTED. Set it above 1.0 (or --correlation-exception-ratio) only for a deliberate
+#: experiment; it cannot buy platform acceptance. A ratio of 0 disables the exception.
+CORRELATION_EXCEPTION_RATIO = 0.0
 
 
 def correlation_reasons(
@@ -4633,12 +4639,13 @@ def correlation_reasons(
     itself (unavailable, insufficient, degenerate, incomplete, stale) so the candidate is
     held explicitly and re-checked at submission time.
 
-    ``active_sharpes`` maps ACTIVE alpha ids to their Sharpe. Supplying it enables SKILL.md
-    7.2's exception, which compares the candidate against the alpha it actually correlates
-    with (``max_corr_alpha_id``) -- never against a book-wide average, which would let a
-    weak alpha ride on someone else's strength. Without the map a correlated candidate is
-    blocked exactly as before, and an unknown Sharpe for the correlated id is a block too:
-    the exception has to be *evidenced*, never assumed.
+    ``active_sharpes`` maps ACTIVE alpha ids to their Sharpe. Supplying it (with an
+    ``exception_ratio`` above 1) is the local Sharpe shim, which compares the candidate
+    against the alpha it actually correlates with (``max_corr_alpha_id``) -- never against a
+    book-wide average, which would let a weak alpha ride on someone else's strength.
+    The shim is off by default because it buys nothing on the platform: BRAIN applies a hard
+    0.70 limit and refuses every candidate admitted this way. An unknown Sharpe for the
+    correlated id is a block too, so the shim is never assumed.
     """
     status = str(candidate.get("corr_status") or "")
     version = candidate.get("active_set_version")

@@ -29,12 +29,17 @@ class FakeSubmitClient:
         checks=None,
         submit_outcome="submitted",
         submit_errors=None,
+        submit_checks_body=None,
+        date_submitted=None,
     ) -> None:
         self.alpha_id = alpha_id
         self.status = status
         self.checks = list(checks or [])
         self.submit_outcome = submit_outcome
         self.submit_errors = list(submit_errors or [])
+        # What BRAIN returns inside the POST response itself (a refused submit says so there).
+        self.submit_checks_body = list(submit_checks_body or [])
+        self.date_submitted = date_submitted
         self.posts: list[str] = []
         self.check_reads = 0
         self.status_reads = 0
@@ -43,11 +48,19 @@ class FakeSubmitClient:
         if self.submit_errors:
             return {"outcome": "error", "detail": str(self.submit_errors.pop(0))}
         self.posts.append(alpha_id)
-        return {"outcome": self.submit_outcome, "detail": ""}
+        return {"outcome": self.submit_outcome, "detail": "",
+                "checks": list(self.submit_checks_body)}
 
     def submit_checks(self, alpha_id):
         self.check_reads += 1
         return list(self.checks)
+
+    def alpha_state(self, alpha_id):
+        self.status_reads += 1
+        submitted = self.date_submitted
+        if submitted is None and self.status not in ("", "UNSUBMITTED"):
+            submitted = "2026-01-01T00:00:00+00:00"
+        return {"status": self.status, "dateSubmitted": submitted}
 
     def alpha_status(self, alpha_id):
         self.status_reads += 1
@@ -73,23 +86,31 @@ class _Resp:
 
 
 class SilentSubmitClient(brain_api.BrainClient):
-    """A real BrainClient over fake HTTP where /alphas/{id}/submit has *no body*.
+    """A real BrainClient over fake HTTP for ``/alphas/{id}/check``.
 
-    That is what BRAIN does while a submission check is still computing, so the checks have
-    to come from the alpha record. Keeps the real ``submit_checks`` logic under test.
+    BRAIN answers ``/check`` with an empty body while the submission checks are still
+    computing, so the fallback to the alpha record stays under test; with
+    ``check_payload`` set it also covers the normal case where ``/check`` carries the
+    platform's verdict. Keeps the real ``submit_checks`` logic under test.
     """
 
-    def __init__(self, alpha_payload):
+    def __init__(self, alpha_payload, check_payload=None):
         super().__init__()
         self.alpha_payload = alpha_payload
+        self.check_payload = check_payload
         self.posts: list[str] = []
+        self.check_reads = 0
         self.submit_reads = 0
 
     def get(self, url, **kwargs):
         url = str(url)
+        if url.endswith("/check"):
+            self.check_reads += 1
+            if self.check_payload is None:
+                return _Resp(None, 200, content=b"")  # still computing
+            return _Resp(self.check_payload)
         if url.endswith("/submit"):
             self.submit_reads += 1
-            return _Resp(None, 200, content=b"")  # accepted, nothing to say yet
         return _Resp(self.alpha_payload)
 
     def post(self, url, **kwargs):
@@ -208,14 +229,34 @@ def test_reconcile_returns_to_ready_only_when_brain_proves_not_submitted(db):
     assert db.counts("submissions") == {"CHECK_PENDING": 1}  # the new POST is pending checks
 
 
-def test_submit_checks_fall_back_to_the_alpha_record_while_a_check_computes(db):
-    """A silent /submit endpoint must not read as "nothing is pending".
+def test_submit_checks_read_the_platform_verdict_from_the_check_endpoint(db):
+    """The alpha record's default PENDING must never mask the verdict /check publishes.
 
-    This is the live failure observed on a real submission: the alpha record showed
-    SELF_CORRELATION=PENDING while /alphas/{id}/submit answered with an empty body, and the
-    empty body was taken as proof the alpha had never been submitted -- which re-POSTs an
-    alpha BRAIN is already evaluating.
+    This is the live failure: BRAIN accepted the POST, refused the alpha on
+    SELF_CORRELATION and left it UNSUBMITTED. Its record still said PENDING, so reading the
+    record kept 123 submissions "in progress" for weeks; /check carried the FAIL all along.
     """
+    alpha_id = "A1NYG0VW"
+    client = SilentSubmitClient(
+        {
+            "id": alpha_id,
+            "status": "UNSUBMITTED",
+            "dateSubmitted": None,
+            "is": {"checks": [{"name": "SELF_CORRELATION", "result": "PENDING"}]},
+        },
+        {"is": {"checks": [{"name": "SELF_CORRELATION", "result": "FAIL", "value": 0.91}]}},
+    )
+
+    checks = client.submit_checks(alpha_id)
+
+    assert client.check_reads == 1
+    assert client.submit_reads == 0  # /submit is not a check source at all
+    assert [c["name"] for c in checks] == ["SELF_CORRELATION"]
+    assert checks[0]["result"] == "FAIL"
+
+
+def test_submit_checks_fall_back_to_the_alpha_record_while_a_check_computes(db):
+    """A silent /check must not read as "nothing is pending" when a check may be running."""
     alpha_id = "A1NYG0VW"
     client = SilentSubmitClient({
         "id": alpha_id,
@@ -223,9 +264,9 @@ def test_submit_checks_fall_back_to_the_alpha_record_while_a_check_computes(db):
         "is": {"checks": [{"name": "SELF_CORRELATION", "result": "PENDING"}]},
     })
 
-    checks = client.submit_checks(alpha_id)
+    checks = client.submit_checks(alpha_id, retry_delay=0)
 
-    assert client.submit_reads == 1
+    assert client.check_reads == 3  # retried while the platform was still computing
     assert [c["name"] for c in checks] == ["SELF_CORRELATION"]
     assert checks[0]["result"] == "PENDING"
 
@@ -247,6 +288,108 @@ def test_reconcile_keeps_a_pending_alpha_pending_instead_of_resubmitting_it(db):
 
     assert client.posts == []  # the pending alpha is never POSTed twice
     assert db.counts("submissions") == {"CHECK_PENDING": 1}
+
+
+def test_a_failed_check_read_leaves_the_row_reconcilable(db):
+    """A 429/expired session says nothing about the submission, so it must not decide it."""
+    candidate = _ready_candidate(db)
+    client = FakeSubmitClient(status="UNSUBMITTED")
+
+    def rate_limited(_alpha_id):
+        raise brain_api.RateLimitError("check read rate-limited", 30)
+
+    client.submit_checks = rate_limited  # type: ignore[assignment]
+
+    _worker(db, client, max_submissions=1).run()
+
+    row = _open_submission(db)
+    assert row["status"] == "CHECK_PENDING"
+    assert "check read failed" in row["message"]
+
+
+def test_submit_checks_raises_when_the_platform_cannot_be_read(monkeypatch):
+    client = brain_api.BrainClient()
+
+    def rate_limited(*_args, **_kwargs):
+        raise brain_api.RateLimitError("check read rate-limited", retry_after=30)
+
+    monkeypatch.setattr(client, "get", rate_limited)
+
+    with pytest.raises(brain_api.RateLimitError):
+        client.submit_checks("A1", retry_delay=0)
+
+
+def test_a_refused_submission_in_the_post_body_settles_without_polling(db):
+    """BRAIN can answer 201 and refuse the alpha in the same response.
+
+    That body used to be discarded, so a refusal looked like "accepted, checks pending"
+    and the row was polled and re-reconciled forever.
+    """
+    candidate = _ready_candidate(db)
+    client = FakeSubmitClient(
+        status="UNSUBMITTED",
+        submit_checks_body=[{"name": "SELF_CORRELATION", "result": "FAIL", "value": 0.81}],
+    )
+
+    _worker(db, client, max_submissions=1).run()
+
+    row = _open_submission(db)
+    assert row["status"] == "SELF_CORR_FAIL"
+    assert row["max_corr"] == 0.81
+    assert client.posts == [candidate["brain_alpha_id"]]
+    assert client.check_reads == 0  # the verdict arrived with the POST
+    assert db.get_candidate(candidate["id"])["status"] == "REJECTED"
+
+
+def test_classify_reconcile_prefers_a_failed_check_over_an_unsubmitted_alpha():
+    checks = [{"name": "SELF_CORRELATION", "result": "FAIL", "value": 0.9}]
+
+    verdict, message, max_corr = sw.classify_reconcile(
+        status="UNSUBMITTED", submitted=False, checks=checks, posted_at=None,
+    )
+
+    assert (verdict, max_corr) == ("SELF_CORR_FAIL", 0.9)
+    assert "SELF_CORRELATION" in message
+
+
+def test_classify_reconcile_waits_out_the_post_grace_before_re_enqueueing():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 10, 25, 12, 0, tzinfo=timezone.utc)
+    pending = [{"name": "SELF_CORRELATION", "result": "PENDING"}]
+
+    fresh = sw.classify_reconcile(status="UNSUBMITTED", submitted=False, checks=pending,
+                                  posted_at="2026-10-25T11:59:00+00:00", now=now)
+    stale = sw.classify_reconcile(status="UNSUBMITTED", submitted=False, checks=pending,
+                                  posted_at="2026-10-25T10:00:00+00:00", now=now)
+
+    assert fresh[0] == "CHECK_PENDING"
+    assert stale[0] == "READY"  # no submission on record and the POST is long past
+
+
+def test_classify_reconcile_keeps_a_proven_submission_pending():
+    verdict, _, _ = sw.classify_reconcile(
+        status="UNSUBMITTED", submitted=True,
+        checks=[{"name": "SELF_CORRELATION", "result": "PASS", "value": 0.4}],
+        posted_at="2026-01-01T00:00:00+00:00",
+    )
+
+    assert verdict == "CHECK_PENDING"
+
+
+def test_a_retry_refreshes_the_post_grace_clock(db, monkeypatch):
+    candidate = _ready_candidate(db)
+    submission_id = db.enqueue_submission(candidate["id"])
+
+    monkeypatch.setattr(rdb, "now_iso", lambda: "2026-10-03T19:41:56+00:00")
+    db.mark_submission_posted(submission_id)
+
+    # A second POST (same row) must move the grace window, not keep the first attempt's.
+    monkeypatch.setattr(rdb, "now_iso", lambda: "2026-10-26T17:16:20+00:00")
+    db.mark_submission_posted(submission_id)
+
+    row = db.query("SELECT post_attempted_at FROM submissions WHERE id=?", (submission_id,))[0]
+    assert row["post_attempted_at"] == "2026-10-26T17:16:20+00:00"
 
 
 def test_reconcile_resolves_a_platform_correlation_failure(db):
@@ -411,15 +554,12 @@ def test_reconcile_script_persists_checks_and_throttles_until_the_ttl(db, monkey
     assert rcp.main(["--db", str(db.path), "--reconcile-ttl", "300", "--owner", "second"]) == 0
     assert client.status_reads == 1 and client.check_reads == 1  # throttled inside the TTL
 
-    client.checks = [{"name": "SELF_CORRELATION", "result": "PASS", "value": 0.5}]
+    # Once the alpha is ACTIVE there is nothing left for /check to add, so the zero-TTL
+    # sweep settles on the status alone and keeps its call budget for undecided rows.
     client.status = "ACTIVE"
     assert rcp.main(["--db", str(db.path), "--reconcile-ttl", "0", "--owner", "third"]) == 0
     assert db.counts("submissions") == {"ACTIVE": 1}
-    # A PENDING snapshot is not conclusive, so the zero-TTL sweep fetched once more and
-    # replaced the cached result with the settled PASS.
-    assert client.status_reads == 2 and client.check_reads == 2
-    cached = {c["name"]: c for c in db.latest_submission_checks(candidate["brain_alpha_id"])}
-    assert cached["SELF_CORRELATION"]["result"] == "PASS"
+    assert client.status_reads == 2 and client.check_reads == 1
 
 
 @pytest.mark.parametrize(
@@ -463,6 +603,15 @@ def test_submit_alpha_does_not_retry_a_lost_response_inside_http_layer():
 # ---------------------------------------------------------------------------
 # Retry policy: backoff, automatic retry, attempt budget
 # ---------------------------------------------------------------------------
+
+
+def test_the_cli_runs_the_local_correlation_gate_by_default():
+    """Submitting without the gate is what posted 123 duplicates BRAIN then refused."""
+    parser = sw.build_parser()
+
+    assert parser.parse_args([]).require_correlation is True
+    assert parser.parse_args(["--require-correlation"]).require_correlation is True
+    assert parser.parse_args(["--no-correlation-gate"]).require_correlation is False
 
 
 def test_transient_submit_error_backs_off_then_retries_automatically(db):

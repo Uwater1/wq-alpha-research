@@ -34,7 +34,12 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import brain_api  # noqa: E402
 import research_db  # noqa: E402
-from submission_worker import _checks_pending, _self_correlation_verdict  # noqa: E402
+from submission_worker import (  # noqa: E402
+    DEFAULT_POST_GRACE_SECONDS,
+    _self_correlation_verdict,
+    classify_reconcile,
+    is_submitted,
+)
 
 DEFAULT_BUDGET_RECONCILIATIONS = 20
 DEFAULT_BUDGET_SECONDS = 120.0
@@ -49,6 +54,7 @@ def reconcile_one(
     *,
     ttl_seconds: float = research_db.DEFAULT_RECONCILE_TTL_SECONDS,
     owner: str | None = None,
+    post_grace_seconds: float = DEFAULT_POST_GRACE_SECONDS,
 ) -> int:
     """Reconcile one row; returns 1 when it was settled/re-checked, 0 when skipped.
 
@@ -71,23 +77,26 @@ def reconcile_one(
         return 1
 
     cached = db.latest_submission_checks(str(alpha_id))
-    verdict = _self_correlation_verdict(cached)
-    if verdict["result"] == "FAIL":
+    if _self_correlation_verdict(cached)["result"] == "FAIL":
         # BRAIN already failed this alpha on the platform correlation check; nothing left
         # to ask and no reason to re-POST it.
         db.finish_submission(
             submission_id, "SELF_CORR_FAIL",
             message="reconciled: cached platform SELF_CORRELATION failed",
-            max_corr=verdict["value"], brain_alpha_id=str(alpha_id),
+            max_corr=_self_correlation_verdict(cached)["value"], brain_alpha_id=str(alpha_id),
         )
         return 1
 
     try:
-        status = client.alpha_status(str(alpha_id))
-        if cached and not _checks_pending(cached):
-            # Checks already settled in an earlier session; only the status is open.
+        state = client.alpha_state(str(alpha_id))
+        status = str((state or {}).get("status") or "")
+        if status == "ACTIVE":
+            # Nothing to ask: the platform already published the final state.
             checks: list[Mapping[str, Any]] = cached
         else:
+            # /check is where BRAIN publishes the submission verdict; the alpha record's
+            # SELF_CORRELATION stays PENDING for an unsubmitted alpha and must not be read
+            # as a running check.
             checks = client.submit_checks(str(alpha_id))
             db.record_submission_checks(
                 str(alpha_id), checks,
@@ -97,33 +106,19 @@ def reconcile_one(
         print(f"[reconcile] {submission_id} {alpha_id}: ERROR {exc}")
         return 0
 
-    verdict = _self_correlation_verdict(checks)
-    if status == "ACTIVE":
-        db.finish_submission(submission_id, "ACTIVE", message="reconciled: confirmed ACTIVE",
-                             max_corr=verdict["value"], brain_alpha_id=str(alpha_id))
-    elif status in ("REJECTED", "DELETED"):
-        db.finish_submission(submission_id, "PLATFORM_REJECTED",
-                             message=f"reconciled: alpha status={status}", brain_alpha_id=str(alpha_id))
-    elif verdict["result"] == "FAIL":
-        db.finish_submission(submission_id, "SELF_CORR_FAIL",
-                             message="reconciled: platform SELF_CORRELATION failed",
-                             max_corr=verdict["value"], brain_alpha_id=str(alpha_id))
-    elif _checks_pending(checks):
-        db.finish_submission(submission_id, "CHECK_PENDING",
-                             message="reconciled: submission checks still pending", brain_alpha_id=str(alpha_id))
-    elif status in ("", "UNSUBMITTED"):
-        db.finish_submission(submission_id, "READY",
-                             message="reconciled: BRAIN reports the alpha is not submitted",
-                             brain_alpha_id=str(alpha_id))
-    else:
-        db.finish_submission(submission_id, "RETRY", message=f"reconciled: status={status}",
-                             brain_alpha_id=str(alpha_id))
+    verdict, message, max_corr = classify_reconcile(
+        status=status, submitted=is_submitted(state or {}), checks=checks,
+        posted_at=row.get("post_attempted_at"), grace_seconds=post_grace_seconds,
+    )
+    db.finish_submission(submission_id, verdict, message=message, max_corr=max_corr,
+                         brain_alpha_id=str(alpha_id))
     return 1
 
 
 def reconcile_all(db: research_db.ResearchDB, client: brain_api.BrainClient, *,
                   budget_reconciliations: int, budget_seconds: float,
-                  ttl_seconds: float, owner: str | None = None) -> dict[str, int]:
+                  ttl_seconds: float, owner: str | None = None,
+                  post_grace_seconds: float = DEFAULT_POST_GRACE_SECONDS) -> dict[str, int]:
     """Sweep the CHECK_PENDING queue within the request/time budget."""
     started = time.monotonic()
     ids = [int(r["id"]) for r in db.query(
@@ -137,7 +132,8 @@ def reconcile_all(db: research_db.ResearchDB, client: brain_api.BrainClient, *,
             break
         if time.monotonic() - started > budget_seconds:
             break
-        if reconcile_one(db, client, sid, ttl_seconds=ttl_seconds, owner=owner):
+        if reconcile_one(db, client, sid, ttl_seconds=ttl_seconds, owner=owner,
+                         post_grace_seconds=post_grace_seconds):
             done += 1
             if done % 5 == 0:
                 print(f"[reconcile] progressed {done} reconciled...")

@@ -7,8 +7,14 @@ Simulation workers never submit: a candidate that clears the gates is filed as R
     claim a leased READY/RETRY row      -> only one process can own a submission
     re-check the gates                  -> metrics floors, turnover, correlation, not ACTIVE
     POST /alphas/{id}/submit            -> 404 = already submitted, 403/409 = pending
-    poll the submit endpoint + status   -> ACTIVE / SELF_CORR_FAIL / PLATFORM_REJECTED
+    poll /alphas/{id}/check + status    -> ACTIVE / SELF_CORR_FAIL / PLATFORM_REJECTED
     persist the outcome, then continue  -> the queue never stops at the first success
+
+A 201 from the POST means "request accepted", not "alpha submitted": BRAIN can accept the
+request and then refuse the alpha (SELF_CORRELATION over 0.70), leaving it UNSUBMITTED with
+no submission record. The refusal is only visible through ``GET /alphas/{id}/check``, which
+is why this worker reads that endpoint instead of the alpha record's default
+``SELF_CORRELATION=PENDING``.
 
 Ordering is not FIFO: `ranking.submission_priority` scores quality + novelty + portfolio
 diversification, so a family that already owns ACTIVE alphas yields to a fresh idea.
@@ -24,9 +30,12 @@ same alpha_status/submit_checks calls, and every submit_checks fetch is persiste
 `submission_checks` so a later session settles or skips an already-evaluated row without
 asking BRAIN again.
 
-Local self-correlation is a real gate: `--require-correlation` syncs the ACTIVE
-book, fetches candidate PnL, checks a fresh local `self_corr` and refuses anything at or
-above the limit; BRAIN's own SELF_CORRELATION check stays the final confirmation.
+Local self-correlation is a real gate and it is ON BY DEFAULT (`--no-correlation-gate`
+opts out): the worker syncs the ACTIVE book, fetches candidate PnL, checks a fresh local
+`self_corr` and holds anything at or above the limit without a POST; BRAIN's own
+SELF_CORRELATION check (read from `GET /alphas/{id}/check`) stays the final confirmation.
+`--correlation-exception-ratio` defaults to 0 because BRAIN applies a hard 0.70 limit and
+has no Sharpe exception.
 
 Usage:
     ./.venv/bin/python scripts/submission_worker.py --dry-run          # show the queue order
@@ -39,6 +48,7 @@ import argparse
 import json
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
@@ -56,8 +66,13 @@ DEFAULT_MAX_RUNTIME_SECONDS = 900.0
 DEFAULT_LEASE_SECONDS = 300.0
 CHECK_POLL_SECONDS = 5.0
 MAX_CHECK_POLLS = 60
+#: How long after a POST an alpha may still look unsubmitted without that meaning the POST
+#: was dropped. BRAIN publishes a completed submission in seconds (observed 6-25s), so a
+#: gap this wide is evidence the request never became a submission -- and the POST itself
+#: answers 403/409 while one is genuinely in flight, so re-enqueueing is safe.
+DEFAULT_POST_GRACE_SECONDS = 900.0
 
-#: Submission statuses that mean "the platform is still evaluating the POST".
+#: Alpha statuses that do not (by themselves) prove an alpha was submitted.
 PENDING_ALPHA_STATUSES = frozenset({"", "UNSUBMITTED"})
 REJECTED_ALPHA_STATUSES = frozenset({"REJECTED", "DELETED"})
 
@@ -78,6 +93,7 @@ class SubmissionWorker:
         max_polls: int = MAX_CHECK_POLLS,
         max_submission_attempts: int = research_db.DEFAULT_SUBMISSION_MAX_ATTEMPTS,
         reconcile_ttl: float = research_db.DEFAULT_RECONCILE_TTL_SECONDS,
+        post_grace_seconds: float = DEFAULT_POST_GRACE_SECONDS,
         require_correlation: bool = False,
         correlation_limit: float = 0.7,
         correlation_exception_ratio: float = research_db.CORRELATION_EXCEPTION_RATIO,
@@ -95,6 +111,7 @@ class SubmissionWorker:
         self.max_polls = max_polls
         self.max_submission_attempts = max(int(max_submission_attempts), 1)
         self.reconcile_ttl = max(float(reconcile_ttl), 0.0)
+        self.post_grace_seconds = max(float(post_grace_seconds), 0.0)
         self.require_correlation = require_correlation
         self.correlation_limit = correlation_limit
         self.correlation_exception_ratio = correlation_exception_ratio
@@ -230,13 +247,14 @@ class SubmissionWorker:
         """Resolve CHECK_PENDING rows against BRAIN before anything is retried.
 
         BRAIN is the source of truth after an uncertain POST: ACTIVE and rejected alphas are
-        final, a pending check keeps the row reconcilable, and READY is used only when BRAIN
-        shows the alpha is not submitted and exposes no pending submission checks.
+        final, a refused submission (SELF_CORRELATION FAIL) is terminal even though its alpha
+        is still UNSUBMITTED, and a row only returns to READY when BRAIN shows no submission
+        and no failed check for it.
 
         Each row is claimed with a TTL before BRAIN is touched, so overlapping runs cannot
-        duplicate the same queries and a check the platform still reports PENDING is left
-        alone until the TTL elapses. A conclusive cached snapshot is reused instead of
-        re-fetching checks, and a cached SELF_CORRELATION failure settles with no BRAIN call.
+        duplicate the same queries. A cached SELF_CORRELATION failure settles with no BRAIN
+        call; anything else is re-read from ``/check``, because that is where the platform
+        publishes the verdict and the alpha record does not.
         """
         for row in self.db.query("SELECT * FROM submissions WHERE status='CHECK_PENDING'"):
             submission_id = int(row["id"])
@@ -256,24 +274,25 @@ class SubmissionWorker:
 
             candidate_id = int(row["candidate_id"])
             cached = self.db.latest_submission_checks(str(alpha_id))
-            verdict = _self_correlation_verdict(cached)
-            if verdict["result"] == "FAIL":
+            cached_verdict = _self_correlation_verdict(cached)
+            if cached_verdict["result"] == "FAIL":
                 # BRAIN already failed this alpha on the platform correlation check; there is
                 # nothing left to ask and no reason to re-POST it.
                 self.db.finish_submission(submission_id, "SELF_CORR_FAIL",
                                           message="reconciled: cached platform SELF_CORRELATION failed",
-                                          max_corr=verdict["value"], brain_alpha_id=str(alpha_id))
+                                          max_corr=cached_verdict["value"],
+                                          brain_alpha_id=str(alpha_id))
                 self.rejected += 1
                 self.reconciled += 1
                 continue
 
-            status = self._call_with_transport(
+            state = self._call_with_transport(
                 operation="submission.reconcile_status", submission_id=submission_id,
-                candidate_id=candidate_id, call=lambda: self.client.alpha_status(str(alpha_id)),
+                candidate_id=candidate_id, call=lambda: self.client.alpha_state(str(alpha_id)),
             )
-            if cached and not _checks_pending(cached):
-                # Every check already settled in an earlier session; only the platform
-                # status is still open, so skip the submit_checks round-trip.
+            status = str((state or {}).get("status") or "")
+            if status == "ACTIVE":
+                # Nothing to ask: the platform already published the final state.
                 checks = cached
             else:
                 checks = self._call_with_transport(
@@ -281,33 +300,22 @@ class SubmissionWorker:
                     candidate_id=candidate_id, call=lambda: self.client.submit_checks(str(alpha_id)),
                 )
                 self._persist_submission_checks(submission_id, candidate_id, str(alpha_id), checks)
-            verdict = _self_correlation_verdict(checks)
-            if status == "ACTIVE":
-                self.db.finish_submission(submission_id, "ACTIVE", message="reconciled: confirmed ACTIVE",
-                                          max_corr=verdict["value"], brain_alpha_id=str(alpha_id))
+
+            verdict, message, max_corr = classify_reconcile(
+                status=status,
+                submitted=is_submitted(state or {}),
+                checks=checks,
+                posted_at=row.get("post_attempted_at"),
+                grace_seconds=self.post_grace_seconds,
+            )
+            self.db.finish_submission(submission_id, verdict, message=message, max_corr=max_corr,
+                                      brain_alpha_id=str(alpha_id),
+                                      max_attempts=self.max_submission_attempts)
+            if verdict == "ACTIVE":
                 self.active += 1
-            elif status in REJECTED_ALPHA_STATUSES:
-                self.db.finish_submission(submission_id, "PLATFORM_REJECTED",
-                                          message=f"reconciled: alpha status={status}", brain_alpha_id=str(alpha_id))
+            elif verdict in ("SELF_CORR_FAIL", "PLATFORM_REJECTED"):
                 self.rejected += 1
-            elif verdict["result"] == "FAIL":
-                self.db.finish_submission(submission_id, "SELF_CORR_FAIL",
-                                          message="reconciled: platform SELF_CORRELATION failed",
-                                          max_corr=verdict["value"], brain_alpha_id=str(alpha_id))
-                self.rejected += 1
-            elif _checks_pending(checks):
-                self.db.finish_submission(submission_id, "CHECK_PENDING",
-                                          message="reconciled: submission checks still pending",
-                                          brain_alpha_id=str(alpha_id))
-            elif status in PENDING_ALPHA_STATUSES:
-                self.db.finish_submission(submission_id, "READY",
-                                          message="reconciled: BRAIN reports the alpha is not submitted",
-                                          brain_alpha_id=str(alpha_id))
-                self.retried += 1
-            else:
-                self.db.finish_submission(submission_id, "RETRY", message=f"reconciled: status={status}",
-                                          brain_alpha_id=str(alpha_id),
-                                          max_attempts=self.max_submission_attempts)
+            elif verdict == "RETRY":
                 self.retried += 1
             self.reconciled += 1
         return self.reconciled
@@ -400,10 +408,13 @@ class SubmissionWorker:
         allowed, reasons = self.gate(candidate)
         if not allowed:
             self.skipped += 1
-            message = "gates failed: " + "; ".join(reasons)
+            retry = _retryable(reasons)
+            message = ("gates failed, held for another attempt: " if retry else
+                       "gates failed, held without a POST: ") + "; ".join(reasons)
             print(f"[submit] holding candidate {candidate['id']}: {message}")
-            # A failed gate is not a rejection: the alpha stays queued for a later review.
-            self.db.finish_submission(submission_id, "RETRY" if _retryable(reasons) else "PLATFORM_REJECTED",
+            # A measured verdict cannot improve by retrying it, so it retires the row on the
+            # first attempt; only an unavailable measurement is worth another look.
+            self.db.finish_submission(submission_id, "RETRY" if retry else "EXHAUSTED",
                                       message=message, brain_alpha_id=candidate.get("brain_alpha_id"),
                                       max_attempts=self.max_submission_attempts)
             return
@@ -436,6 +447,23 @@ class SubmissionWorker:
             return
 
         self.submitted += 1
+        # BRAIN can refuse the alpha inside the POST response itself. Recording that verdict
+        # now is what turns "accepted" into an honest SELF_CORR_FAIL instead of a poll loop
+        # over checks that were never running.
+        submit_checks = outcome.get("checks") or []
+        if submit_checks:
+            self._persist_submission_checks(submission_id, candidate_id, alpha_id, submit_checks)
+            verdict = _self_correlation_verdict(submit_checks)
+            if verdict["result"] == "FAIL":
+                max_corr = verdict["value"]
+                self.rejected += 1
+                self.db.finish_submission(
+                    submission_id, "SELF_CORR_FAIL",
+                    message="platform refused the submission: SELF_CORRELATION failed",
+                    max_corr=max_corr, brain_alpha_id=alpha_id,
+                )
+                return
+
         status, message, max_corr = self._await_result(
             alpha_id, submission_id, candidate_id=int(candidate["id"])
         )
@@ -455,10 +483,15 @@ class SubmissionWorker:
         for _ in range(self.max_polls):
             if self._runtime_exceeded():
                 return "CHECK_PENDING", "run out of time while checks were pending", max_corr
-            checks = self._call_with_transport(
-                operation="submission.poll_checks", submission_id=submission_id,
-                candidate_id=candidate_id, call=lambda: self.client.submit_checks(alpha_id),
-            )
+            try:
+                checks = self._call_with_transport(
+                    operation="submission.poll_checks", submission_id=submission_id,
+                    candidate_id=candidate_id, call=lambda: self.client.submit_checks(alpha_id),
+                )
+            except Exception as exc:
+                # An unreadable check is not a verdict: keep the row reconcilable instead of
+                # guessing a status from a rate limit or an expired session.
+                return "CHECK_PENDING", f"BRAIN check read failed: {str(exc)[:120]}", max_corr
             self._persist_submission_checks(submission_id, candidate_id, alpha_id, checks)
             self_corr = next((c for c in checks if c.get("name") == "SELF_CORRELATION"), None)
             if self_corr is not None:
@@ -468,6 +501,9 @@ class SubmissionWorker:
                     return "SELF_CORR_FAIL", "platform SELF_CORRELATION check failed", max_corr
                 if str(self_corr.get("result", "")).upper() == "PASS":
                     break
+            elif any(str(c.get("name", "")).upper() == "ALREADY_SUBMITTED" for c in checks):
+                # The alpha already carries a submission; the status below is the answer.
+                break
             status = self._call_with_transport(
                 operation="submission.poll_status", submission_id=submission_id,
                 candidate_id=candidate_id, call=lambda: self.client.alpha_status(alpha_id),
@@ -525,10 +561,82 @@ def _checks_pending(checks: Iterable[Mapping[str, Any]]) -> bool:
     return not all(result == "PASS" for result in results)
 
 
+def is_submitted(state: Mapping[str, Any]) -> bool:
+    """True when the alpha record proves a submission exists.
+
+    ``dateSubmitted`` is the direct proof; any status past IS (ACTIVE/... ) is the same
+    thing by another route. ``UNSUBMITTED`` with a null ``dateSubmitted`` means BRAIN kept
+    no submission for the alpha -- the default outcome of a refused submit.
+    """
+    if not isinstance(state, Mapping):
+        return False
+    if state.get("dateSubmitted"):
+        return True
+    return str(state.get("status") or "") not in PENDING_ALPHA_STATUSES
+
+
+def _within_post_grace(posted_at: Any, grace_seconds: float, *, now: datetime | None = None) -> bool:
+    """True while a POST is recent enough that "not submitted" may still be a timing gap."""
+    if not isinstance(posted_at, str) or not posted_at:
+        return True  # unknown POST time: waiting beats a duplicate POST
+    try:
+        posted = datetime.fromisoformat(posted_at)
+    except ValueError:
+        return True
+    if posted.tzinfo is None:
+        posted = posted.replace(tzinfo=timezone.utc)
+    reference = now or datetime.now(timezone.utc)
+    return (reference - posted).total_seconds() < max(grace_seconds, 0.0)
+
+
+def classify_reconcile(
+    *,
+    status: str,
+    submitted: bool,
+    checks: Iterable[Mapping[str, Any]],
+    posted_at: Any,
+    grace_seconds: float = DEFAULT_POST_GRACE_SECONDS,
+    now: datetime | None = None,
+) -> tuple[str, str, float | None]:
+    """Decide what a CHECK_PENDING row actually is, from BRAIN's own state.
+
+    Order matters. A *failed* platform check is terminal even though the alpha is still
+    UNSUBMITTED -- that is exactly what a refused submission looks like (the POST is
+    accepted, the check is computed, the submission is dropped, ``dateSubmitted`` stays
+    null). Only after that is "is there a submission on record?" allowed to decide, because
+    the alpha record's default ``SELF_CORRELATION=PENDING`` is indistinguishable from a
+    running check and used to keep these rows pending forever.
+
+    Returns ``(submission_status, message, max_corr)``.
+    """
+    verdict = _self_correlation_verdict(checks)
+    # Only a settled verdict carries a number worth recording; a PENDING value would look
+    # like a measured correlation when the platform has not decided yet.
+    max_corr = verdict["value"] if verdict["result"] in ("PASS", "FAIL") else None
+    if status == "ACTIVE":
+        return "ACTIVE", "reconciled: confirmed ACTIVE", max_corr
+    if status in REJECTED_ALPHA_STATUSES:
+        return "PLATFORM_REJECTED", f"reconciled: alpha status={status}", max_corr
+    if verdict["result"] == "FAIL":
+        return "SELF_CORR_FAIL", "reconciled: platform SELF_CORRELATION failed", max_corr
+    if not status:
+        return "CHECK_PENDING", "reconciled: BRAIN did not return the alpha status", max_corr
+    if submitted:
+        return "CHECK_PENDING", "reconciled: submission is still being evaluated", max_corr
+    if _checks_pending(checks) and _within_post_grace(posted_at, grace_seconds, now=now):
+        return "CHECK_PENDING", "reconciled: submission checks still pending", max_corr
+    return "READY", "reconciled: BRAIN has no submission for this alpha", max_corr
+
+
+#: Gate reasons that describe an *unavailable measurement* rather than a verdict. Only
+#: these can change between two attempts; a correlation/Sharpe/fitness verdict cannot, and
+#: retrying it just spent five attempts per duplicate before the row read as "exhausted".
+_TRANSIENT_GATE_MARKERS = ("missing", "unusable", "stale", "unknown", "not been checked")
+
+
 def _retryable(reasons: list[str]) -> bool:
-    """A gate that can change (metrics/correlation) is retryable; a duplicate is not."""
-    return any("correlation" in reason or "sharpe" in reason or "fitness" in reason or "turnover" in reason
-               for reason in reasons)
+    """True only when the gate failed for want of data, never for a measured verdict."""
+    return any(marker in reason for reason in reasons for marker in _TRANSIENT_GATE_MARKERS)
 
 
 def _mask(alpha_id: str) -> str:
@@ -571,8 +679,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--reconcile-ttl", type=float, default=research_db.DEFAULT_RECONCILE_TTL_SECONDS,
                         help="seconds before a CHECK_PENDING row is reconciled against BRAIN again "
                              "(0 disables the throttle)")
-    parser.add_argument("--require-correlation", action="store_true",
-                        help="demand a fresh local self-correlation before submitting")
+    parser.add_argument("--require-correlation", dest="require_correlation", action="store_true",
+                        default=True,
+                        help="demand a fresh local self-correlation before submitting (default)")
+    parser.add_argument("--no-correlation-gate", dest="require_correlation", action="store_false",
+                        help="opt out of the local correlation gate (spends submissions BRAIN "
+                             "will refuse when the candidate is a duplicate)")
     parser.add_argument("--correlation-limit", type=float, default=0.7,
                         help="reject a candidate whose |daily-return correlation| is at least this")
     parser.add_argument("--correlation-exception-ratio", type=float,

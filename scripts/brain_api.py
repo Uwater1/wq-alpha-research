@@ -46,6 +46,15 @@ DEFAULT_RETRIES = 3
 DEFAULT_BACKOFF_BASE = 0.5
 
 
+def checks_from_payload(payload: Any) -> list[dict[str, Any]]:
+    """The ``is.checks`` list of an alpha/submit payload, or [] when it has none."""
+    if not isinstance(payload, Mapping):
+        return []
+    section = payload.get("is")
+    checks = section.get("checks") if isinstance(section, Mapping) else None
+    return [dict(check) for check in (checks or []) if isinstance(check, Mapping)]
+
+
 class BrainAPIError(RuntimeError):
     """Non-retryable BRAIN failure; carries the HTTP status when there was one."""
 
@@ -376,46 +385,102 @@ class BrainClient:
         server-side correlation check can stay pending for minutes). A transport or
         server failure is ``uncertain`` because the POST may have reached BRAIN even
         when its response did not reach us; callers must reconcile before retrying.
+
+        A 201 is not a submission: BRAIN answers an *accepted request* with 201 and can
+        still refuse the alpha, in which case the body carries the failed checks and the
+        alpha stays UNSUBMITTED. That body is returned (never discarded) so the caller can
+        record the refusal at submit time instead of polling for a verdict that already
+        arrived.
         """
         try:
             # Submission POST is non-idempotent from the client's point of view. A timeout
             # can mean BRAIN accepted the request but its response was lost, so never retry
             # it inside the HTTP layer; return "uncertain" and let reconciliation decide.
-            self.post(f"{API_BASE}/alphas/{alpha_id}/submit", retries=0)
+            response = self.post(f"{API_BASE}/alphas/{alpha_id}/submit", retries=0)
         except BrainAPIError as exc:
             if exc.status == 404:
-                return {"outcome": "already_submitted", "detail": "HTTP 404"}
+                return {"outcome": "already_submitted", "detail": "HTTP 404", "checks": []}
             if exc.status in (403, 409):
-                return {"outcome": "in_progress", "detail": f"HTTP {exc.status}"}
+                return {"outcome": "in_progress", "detail": f"HTTP {exc.status}", "checks": []}
             if exc.status is None or exc.status in (408, 429) or exc.status >= 500:
-                return {"outcome": "uncertain", "detail": str(exc)[:200]}
-            return {"outcome": "error", "detail": str(exc)[:200]}
-        return {"outcome": "submitted", "detail": ""}
+                return {"outcome": "uncertain", "detail": str(exc)[:200], "checks": []}
+            return {"outcome": "error", "detail": str(exc)[:200], "checks": []}
+        payload: Mapping[str, Any] = {}
+        if response.content:
+            try:
+                decoded = response.json()
+            except ValueError:
+                decoded = None
+            if isinstance(decoded, Mapping):
+                payload = decoded
+        return {
+            "outcome": "submitted",
+            "detail": "",
+            "checks": checks_from_payload(payload),
+            "status": str(payload.get("status") or ""),
+        }
 
-    def submit_checks(self, alpha_id: str) -> list[dict[str, Any]]:
-        """Checks reported for an alpha whose submission is being evaluated.
+    def submit_checks(self, alpha_id: str, *, attempts: int = 3,
+                      retry_delay: float = 0.5) -> list[dict[str, Any]]:
+        """Checks BRAIN reports for the alpha's *submission*, not its simulation.
 
-        GET /alphas/{id}/submit is the authoritative source while it has a body, but it goes
-        silent exactly while a check is still computing. The alpha record carries the same
-        ``is.checks`` list (with SELF_CORRELATION stuck at PENDING), so falling back to it is
-        what keeps "still being evaluated" distinguishable from "never submitted" -- reading
-        a silent endpoint as "nothing pending" makes the caller re-POST an alpha BRAIN is
-        already working on.
+        An *unreadable* endpoint raises (the caller must not read a transport failure as a
+        verdict); an endpoint that answers with an empty body is retried, then falls back to
+        the alpha record, which is how a still-computing check stays distinguishable from a
+        refused one that carries a FAIL.
+
+        ``GET /alphas/{id}/check`` is the endpoint that evaluates and returns the submission
+        checks: it answers with an empty body while the platform is still computing, and with
+        the finished ``is.checks`` list afterwards (including SELF_CORRELATION=PASS/FAIL).
+        ``GET /alphas/{id}/submit`` is **not** a check source -- it answers 404 even for an
+        alpha that is already ACTIVE.
+
+        The alpha record's own ``is.checks`` is only a last-resort fallback, because
+        SELF_CORRELATION sits at PENDING there for every simulated alpha. That value is the
+        default state of an unsubmitted alpha, so it can never be read as "a check is still
+        running" on its own.
         """
-        try:
-            response = self.get(f"{API_BASE}/alphas/{alpha_id}/submit", retries=1)
-            payload = response.json() if response.content else None
-        except (BrainAPIError, ValueError):
-            payload = None
-        checks = (payload.get("is") or {}).get("checks") if isinstance(payload, Mapping) else None
-        if checks:
-            return [c for c in checks if isinstance(c, Mapping)]
+        tries = max(int(attempts), 1)
+        answered = False
+        last_error: BrainAPIError | None = None
+        for attempt in range(tries):
+            try:
+                response = self.get(f"{API_BASE}/alphas/{alpha_id}/check", retries=1)
+            except BrainAPIError as exc:
+                last_error = exc
+                break
+            answered = True
+            if response.content:
+                try:
+                    checks = checks_from_payload(response.json())
+                except ValueError:
+                    checks = []
+                if checks:
+                    return checks
+            if attempt + 1 < tries and retry_delay > 0:
+                time.sleep(retry_delay)
+        if not answered:
+            # A failed read is not evidence about the submission. Raising lets the caller
+            # leave the row pending instead of turning a 429 into a verdict.
+            assert last_error is not None
+            raise last_error
         try:
             alpha = self.alpha(alpha_id)
         except BrainAPIError:
             return []
-        checks = (alpha.get("is") or {}).get("checks") if isinstance(alpha, Mapping) else None
-        return [c for c in (checks or []) if isinstance(c, Mapping)]
+        return checks_from_payload(alpha)
+
+    def alpha_state(self, alpha_id: str) -> dict[str, Any]:
+        """The alpha record, or ``{}`` when BRAIN cannot return it.
+
+        Reconciliation needs more than a status string: ``dateSubmitted``/``stage`` are what
+        distinguish "submitted and being evaluated" from "this POST never created a
+        submission", and the status alone cannot tell them apart.
+        """
+        try:
+            return dict(self.alpha(alpha_id))
+        except BrainAPIError:
+            return {}
 
     def alpha_status(self, alpha_id: str) -> str | None:
         try:
